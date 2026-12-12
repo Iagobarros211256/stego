@@ -310,7 +310,11 @@ def cmd_ask(args: argparse.Namespace) -> int:
             return 1
 
         for item in ask_stream(
-            conn, args.question, client, include_restricted=args.restricted
+            conn,
+            args.question,
+            client,
+            include_restricted=args.restricted,
+            recusa_modo=args.recusa,
         ):
             if isinstance(item, list):
                 if not item:
@@ -322,6 +326,9 @@ def cmd_ask(args: argparse.Namespace) -> int:
                 print()
             elif isinstance(item, Answer):
                 print()
+                if item.refused:
+                    origem = "sinal" if item.recusa_marcada else "frase por extenso"
+                    print(f"(recusa detectada: {origem})")
                 if args.verbose:
                     etapas = "  ".join(
                         f"{k} {v * 1000:.0f}ms" for k, v in item.timings.items()
@@ -394,6 +401,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_ask.add_argument("question")
     p_ask.add_argument("--restricted", action="store_true")
     p_ask.add_argument("-v", "--verbose", action="store_true")
+    p_ask.add_argument("--recusa", choices=["marcador", "json"], default=None,
+                       help="como o modelo sinaliza recusa (padrao: STEGO_RECUSA_MODO)")
     p_ask.set_defaults(func=cmd_ask)
 
     p_serve = sub.add_parser("serve", help="sobe a interface web local")

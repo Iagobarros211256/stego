@@ -1,0 +1,20 @@
+# Perguntas para scripts/medir_recusa.py
+#
+# r | pergunta  -> o acervo NAO responde: o Stego deveria recusar
+# a | pergunta  -> o acervo responde: o Stego deveria responder
+#
+# As duas primeiras sao as do primeiro teste com o llama3.1:8b, em que
+# ele escreveu a recusa com as palavras dele e o Stego nao percebeu.
+# Troque as de exemplo por perguntas sobre o SEU acervo, perto de meio
+# a meio, e com algumas recusas "tentadoras" (o assunto aparece nos
+# trechos, mas a resposta especifica nao).
+
+r | quantos documentos você tem sobre mim?
+r | o que é o Stego?
+r | qual é a capital da Mongólia?
+r | qual foi o placar do último jogo do Fortaleza?
+
+# Exemplos: troque pelos seus.
+a | o que é o Golshi?
+a | quais itens tem o checklist de segurança do backend Go?
+a | por que usar Ollama em vez de uma API de nuvem?

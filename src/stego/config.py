@@ -29,6 +29,10 @@ class Config:
     embed_model: str = _env("STEGO_EMBED_MODEL", "nomic-embed-text")
     generate_model: str = _env("STEGO_GENERATE_MODEL", "llama3.1:8b")
     context_length: int = _env_int("STEGO_CONTEXT_LENGTH", 4096)
+    # Como o modelo sinaliza que os trechos nao bastam (RF-04):
+    # "marcador" (responde SEM_RESPOSTA) ou "json" (campo "recusa" num
+    # JSON forcado por schema). Ver answer.py e scripts/medir_recusa.py.
+    recusa_modo: str = _env("STEGO_RECUSA_MODO", "marcador")
 
     # --- Embeddings (ADR-004) ---
     # Dimensao nativa do nomic-embed-text.
