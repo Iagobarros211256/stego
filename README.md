@@ -16,6 +16,9 @@ Reciprocal Rank Fusion e os finalistas reordenados com os vetores em
 precisao cheia. Os cinco melhores trechos vao para um modelo local, que
 responde apenas com base neles — e recusa quando nao encontra.
 
+Requisitos em [docs/PRD.md](docs/PRD.md); decisoes de projeto em
+[docs/adr/](docs/adr/).
+
 ## Seguranca
 
 O indice contem o texto integral do que voce indexar. Leia o
