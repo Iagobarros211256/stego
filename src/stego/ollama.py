@@ -141,12 +141,17 @@ class OllamaClient:
         model: str | None = None,
         temperature: float = 0.1,
         num_ctx: int | None = None,
+        format: dict | None = None,
     ) -> Iterator[str | GenerationStats]:
         """Gera com streaming.
 
         Rende pedacos de texto conforme chegam e, no fim, um
         GenerationStats. Temperatura baixa por padrao: a tarefa e'
         sintetizar trechos recuperados, nao inventar (RF-04).
+
+        `format` e' um JSON schema: o Ollama repassa ao llama.cpp, que
+        restringe a geracao a JSONs validos para ele. O texto continua
+        chegando em pedacos, so que sao pedacos do JSON.
         """
         payload = {
             "model": model or CONFIG.generate_model,
@@ -159,6 +164,8 @@ class OllamaClient:
         }
         if system:
             payload["system"] = system
+        if format is not None:
+            payload["format"] = format
 
         try:
             with self._client.stream("POST", "/api/generate", json=payload) as response:

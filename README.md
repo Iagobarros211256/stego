@@ -65,6 +65,23 @@ responder a partir deles, citando `[numero]`. Quando os trechos nao
 contem a resposta, ele recusa em vez de completar com conhecimento
 proprio.
 
+A recusa chega por um sinal fixo, nao pela frase (que o modelo
+reescreve do jeito dele). `STEGO_RECUSA_MODO` escolhe qual:
+
+- `marcador` (padrao): o modelo responde `SEM_RESPOSTA`;
+- `json`: o Ollama forca um JSON com o campo `recusa`, e o Stego
+  repassa so o texto da resposta, sem perder o streaming.
+
+Nos dois, a frase "Nao encontrei isso no seu acervo." escrita por
+extenso (com ou sem acento) tambem conta. Para comparar os modos com o
+seu acervo e o seu modelo:
+
+```bash
+python scripts/medir_recusa.py scripts/perguntas_recusa.txt
+```
+
+`stego ask --recusa json "..."` testa um modo numa pergunta so.
+
 ## Busca
 
 Cada consulta roda duas buscas e funde os resultados por Reciprocal
