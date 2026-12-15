@@ -343,14 +343,17 @@ def log_query(
     timings: dict[str, float],
     answer: str,
     include_restricted: bool,
+    stats: GenerationStats | None = None,
+    refused: bool | None = None,
 ) -> None:
     """Registra a consulta para avaliacao posterior (RNF-05)."""
     with transaction(conn):
         conn.execute(
             """
             INSERT INTO query_log
-                (question, include_restricted, chunk_ids, timings, answer)
-            VALUES (?, ?, ?, ?, ?)
+                (question, include_restricted, chunk_ids, timings, answer,
+                 prompt_tokens, completion_tokens, num_ctx, refused)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 question,
@@ -358,6 +361,10 @@ def log_query(
                 json.dumps([h.chunk_id for h in hits]),
                 json.dumps({k: round(v, 4) for k, v in timings.items()}),
                 answer,
+                stats.prompt_eval_count if stats else None,
+                stats.eval_count if stats else None,
+                CONFIG.context_length if stats else None,
+                None if refused is None else int(refused),
             ),
         )
 
@@ -389,7 +396,10 @@ def ask_stream(
         resposta = Answer(
             text=RECUSA, hits=[], timings=resultado.timings, recusa_marcada=True
         )
-        log_query(conn, question, [], resultado.timings, RECUSA, include_restricted)
+        log_query(
+            conn, question, [], resultado.timings, RECUSA, include_restricted,
+            refused=resposta.refused,
+        )
         yield RECUSA
         yield resposta
         return
@@ -422,15 +432,18 @@ def ask_stream(
     timings["geracao"] = time.monotonic() - marco
 
     texto = "".join(pedacos).strip()
-    log_query(conn, question, resultado.hits, timings, texto, include_restricted)
-
-    yield Answer(
+    resposta = Answer(
         text=texto,
         hits=resultado.hits,
         timings=timings,
         stats=stats,
         recusa_marcada=recusa_marcada,
     )
+    log_query(
+        conn, question, resultado.hits, timings, texto, include_restricted,
+        stats=stats, refused=resposta.refused,
+    )
+    yield resposta
 
 
 def ask(

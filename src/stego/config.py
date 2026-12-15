@@ -29,6 +29,11 @@ class Config:
     embed_model: str = _env("STEGO_EMBED_MODEL", "nomic-embed-text")
     generate_model: str = _env("STEGO_GENERATE_MODEL", "llama3.1:8b")
     context_length: int = _env_int("STEGO_CONTEXT_LENGTH", 4096)
+    # Quanto tempo o Ollama mantem os modelos carregados depois de cada
+    # uso. O padrao dele e' 5 min: num uso esporadico (o Gremlin), quase
+    # toda pergunta pegava o modelo frio e levava ~18 s. "-1" mantem para
+    # sempre (ocupa ~4,8 GB de VRAM o tempo todo); "0" descarrega na hora.
+    keep_alive: str = _env("STEGO_KEEP_ALIVE", "30m")
     # Como o modelo sinaliza que os trechos nao bastam (RF-04):
     # "marcador" (responde SEM_RESPOSTA) ou "json" (campo "recusa" num
     # JSON forcado por schema). Ver answer.py e scripts/medir_recusa.py.

@@ -115,11 +115,38 @@ MIGRATIONS: list[tuple[int, str]] = [
         END;
         """,
     ),
+    (
+        3,
+        """
+        -- Tamanho real de cada geracao (RNF-05). Com prompt_tokens e
+        -- num_ctx lado a lado da para ver se o prompt encosta no limite
+        -- do contexto. NULL nas consultas antigas e quando nao houve
+        -- geracao (indice sem trecho nenhum).
+        ALTER TABLE query_log ADD COLUMN prompt_tokens INTEGER;
+        ALTER TABLE query_log ADD COLUMN completion_tokens INTEGER;
+        ALTER TABLE query_log ADD COLUMN num_ctx INTEGER;
+        -- Antes so dava para inferir recusa pelo texto da resposta.
+        ALTER TABLE query_log ADD COLUMN refused INTEGER;
+        """,
+    ),
 ]
 
 
 def current_version(conn: sqlite3.Connection) -> int:
     return conn.execute("PRAGMA user_version").fetchone()[0]
+
+
+def esquema_atrasado(conn: sqlite3.Connection) -> str | None:
+    """Mensagem para quem precisa rodar `stego init-db`, ou None se esta em dia.
+
+    As migracoes so rodam no init-db. Sem esta checagem, depois de
+    atualizar o codigo toda pergunta falhava ao gravar no query_log
+    (coluna que ainda nao existe), com um erro de SQL no lugar da causa.
+    """
+    atual, ultima = current_version(conn), MIGRATIONS[-1][0]
+    if atual >= ultima:
+        return None
+    return f"esquema do indice desatualizado (v{atual}, codigo espera v{ultima}). Rode: stego init-db"
 
 
 def migrate(conn: sqlite3.Connection, verbose: bool = True) -> int:

@@ -145,3 +145,19 @@ def test_truncamento_preserva_norma(conn):
     small = truncate_and_normalize(vector, 256)
     norm = sum(v * v for v in small) ** 0.5
     assert abs(norm - 1.0) < 1e-6
+
+
+def test_esquema_atrasado_avisa_para_rodar_init_db(tmp_path):
+    from stego.migrations import MIGRATIONS, esquema_atrasado
+
+    conn = connect(tmp_path / "velho.sqlite")
+    conn.execute("PRAGMA user_version = 2")  # indice de antes da migracao 3
+    aviso = esquema_atrasado(conn)
+    assert aviso and "stego init-db" in aviso and f"v{MIGRATIONS[-1][0]}" in aviso
+    conn.close()
+
+
+def test_esquema_em_dia_nao_avisa(conn):
+    from stego.migrations import esquema_atrasado
+
+    assert esquema_atrasado(conn) is None

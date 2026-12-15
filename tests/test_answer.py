@@ -21,6 +21,7 @@ from stego.answer import (
 from stego.db import connect
 from stego.indexer import index_directory
 from stego.migrations import migrate
+from stego.config import CONFIG
 from stego.ollama import GenerationStats
 from stego.search import Hit
 
@@ -443,3 +444,45 @@ def test_json_repassa_as_estatisticas():
     stats = GenerationStats(eval_count=1, eval_duration_ns=1, prompt_eval_count=1, load_duration_ns=0)
     saida = list(decodificar_json([JSON_RECUSA, stats]))
     assert saida == [RECUSA, stats, True]
+
+
+# --- query_log: tokens e recusa ----------------------------------------------------
+
+
+class ClienteComStats(FakeClient):
+    """FakeClient que termina com um GenerationStats, como o Ollama real."""
+
+    def generate_stream(self, prompt, system=None, **kwargs):
+        yield from super().generate_stream(prompt, system, **kwargs)
+        yield GenerationStats(eval_count=12, eval_duration_ns=1, prompt_eval_count=3456,
+                              load_duration_ns=0)
+
+
+def _ultimo_log(conn):
+    return conn.execute(
+        "SELECT prompt_tokens, completion_tokens, num_ctx, refused FROM query_log "
+        "ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+
+
+def test_log_guarda_tokens_e_num_ctx(indexed):
+    ask(indexed, "qual a porta?", ClienteComStats())
+    row = _ultimo_log(indexed)
+    assert (row["prompt_tokens"], row["completion_tokens"]) == (3456, 12)
+    assert row["num_ctx"] == CONFIG.context_length
+    assert row["refused"] == 0
+
+
+def test_log_guarda_a_recusa(indexed):
+    ask(indexed, "p", ClienteComStats(resposta=MARCADOR_RECUSA))
+    assert _ultimo_log(indexed)["refused"] == 1
+
+
+def test_log_sem_geracao_fica_sem_tokens(tmp_path):
+    conn = connect(tmp_path / "vazio.sqlite")
+    migrate(conn, verbose=False)
+    ask(conn, "qualquer coisa", FakeClient())
+    row = _ultimo_log(conn)
+    assert row["prompt_tokens"] is None and row["num_ctx"] is None
+    assert row["refused"] == 1
+    conn.close()

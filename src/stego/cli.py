@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .config import CONFIG
 from .db import connect, transaction
-from .migrations import MIGRATIONS, current_version, migrate
+from .migrations import MIGRATIONS, current_version, esquema_atrasado, migrate
 
 
 def cmd_init_db(args: argparse.Namespace) -> int:
@@ -303,6 +303,10 @@ def cmd_ask(args: argparse.Namespace) -> int:
         return 1
 
     conn = connect()
+    if aviso := esquema_atrasado(conn):
+        print(aviso)
+        conn.close()
+        return 1
     with OllamaClient() as client:
         if not client.is_alive():
             print("ollama fora do ar. Rode: systemctl start ollama")
@@ -348,6 +352,12 @@ def cmd_serve(args: argparse.Namespace) -> int:
 
     if not CONFIG.db_path.exists():
         print("indice nao existe. Rode: stego init-db")
+        return 1
+    conn = connect()
+    aviso = esquema_atrasado(conn)
+    conn.close()
+    if aviso:
+        print(aviso)
         return 1
 
     serve(port=args.port)

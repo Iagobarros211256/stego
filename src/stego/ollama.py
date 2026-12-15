@@ -37,6 +37,20 @@ class GenerationStats:
         return self.eval_count / (self.eval_duration_ns / 1e9)
 
 
+def keep_alive_payload(valor: str) -> str | int:
+    """Converte STEGO_KEEP_ALIVE para o que o Ollama aceita.
+
+    Ele le duracoes do Go ("30m", "2h") ou numeros em segundos. "-1"
+    sozinho nao e' duracao valida em Go (falta a unidade), entao numero
+    vai como numero: -1 mantem para sempre, 0 descarrega na hora.
+    """
+    valor = valor.strip()
+    try:
+        return int(valor)
+    except ValueError:
+        return valor
+
+
 class OllamaClient:
     def __init__(self, host: str | None = None, timeout: float = 300.0):
         self.host = (host or CONFIG.ollama_host).rstrip("/")
@@ -94,7 +108,11 @@ class OllamaClient:
         if not texts:
             return []
 
-        payload = {"model": model or CONFIG.embed_model, "input": list(texts)}
+        payload = {
+            "model": model or CONFIG.embed_model,
+            "input": list(texts),
+            "keep_alive": keep_alive_payload(CONFIG.keep_alive),
+        }
         try:
             response = self._client.post("/api/embed", json=payload)
             response.raise_for_status()
@@ -142,6 +160,7 @@ class OllamaClient:
         temperature: float = 0.1,
         num_ctx: int | None = None,
         format: dict | None = None,
+        num_predict: int | None = None,
     ) -> Iterator[str | GenerationStats]:
         """Gera com streaming.
 
@@ -152,15 +171,22 @@ class OllamaClient:
         `format` e' um JSON schema: o Ollama repassa ao llama.cpp, que
         restringe a geracao a JSONs validos para ele. O texto continua
         chegando em pedacos, so que sao pedacos do JSON.
+
+        `num_predict` limita quantos tokens gerar. Com 1, serve para medir
+        o tamanho do prompt (prompt_eval_count) quase sem custo.
         """
+        options: dict = {
+            "temperature": temperature,
+            "num_ctx": num_ctx or CONFIG.context_length,
+        }
+        if num_predict is not None:
+            options["num_predict"] = num_predict
         payload = {
             "model": model or CONFIG.generate_model,
             "prompt": prompt,
             "stream": True,
-            "options": {
-                "temperature": temperature,
-                "num_ctx": num_ctx or CONFIG.context_length,
-            },
+            "options": options,
+            "keep_alive": keep_alive_payload(CONFIG.keep_alive),
         }
         if system:
             payload["system"] = system
