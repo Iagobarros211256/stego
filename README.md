@@ -97,6 +97,19 @@ vetores em precisao cheia.
 `stego search -v` mostra de qual metade cada trecho veio e o tempo de
 cada etapa.
 
+Para medir a busca, marque no arquivo de perguntas qual arquivo responde
+cada pergunta "a" (terceira coluna, `a | pergunta | notas/arquivo.md`) e
+rode:
+
+```bash
+python scripts/medir_busca.py scripts/perguntas_recusa.txt
+```
+
+Ele compara so vetorial, so BM25, RRF e RRF + rescore (a busca atual)
+com recall@1, @5 e @20 e MRR, e lista as perguntas cujo arquivo ficou
+fora dos 5 trechos que vao para o modelo. Nao chama o modelo de resposta
+nem grava no `query_log`.
+
 ## Cuidado com segredos
 
 O indexador le qualquer `.md` ou `.txt` que encontrar, inclusive chaves,

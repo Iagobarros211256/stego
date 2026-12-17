@@ -17,7 +17,8 @@ Uso, com o .venv do Stego ativado:
 
 Formato do arquivo de perguntas: uma por linha, "r | pergunta" para as
 que o acervo NAO responde e "a | pergunta" para as que responde. Linhas
-vazias e comecadas por # sao ignoradas.
+vazias e comecadas por # sao ignoradas. As "a" podem ter uma terceira
+coluna com o arquivo certo, usada pelo medir_busca.py e ignorada aqui.
 
 Cada pergunta entra no query_log como uma consulta normal.
 """
@@ -31,15 +32,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from stego.answer import MODOS_RECUSA, ask
+from stego.avaliacao import Caso, GabaritoInvalido, ler_gabarito
 from stego.config import CONFIG
 from stego.db import connect
 from stego.ollama import OllamaClient
-
-
-@dataclass
-class Caso:
-    pergunta: str
-    deve_recusar: bool
 
 
 @dataclass
@@ -57,19 +53,10 @@ class Resultado:
 
 
 def ler_casos(caminho: Path) -> list[Caso]:
-    casos = []
-    for numero, linha in enumerate(caminho.read_text(encoding="utf-8").splitlines(), 1):
-        linha = linha.strip()
-        if not linha or linha.startswith("#"):
-            continue
-        tipo, sep, pergunta = linha.partition("|")
-        tipo = tipo.strip().lower()
-        if not sep or tipo not in ("r", "a") or not pergunta.strip():
-            sys.exit(f"{caminho}:{numero}: use 'r | pergunta' ou 'a | pergunta'")
-        casos.append(Caso(pergunta.strip(), deve_recusar=tipo == "r"))
-    if not casos:
-        sys.exit(f"{caminho}: nenhuma pergunta")
-    return casos
+    try:
+        return ler_gabarito(caminho.read_text(encoding="utf-8"), str(caminho))
+    except GabaritoInvalido as exc:
+        sys.exit(str(exc))
 
 
 def medir(casos: list[Caso], modos: list[str], repeticoes: int) -> list[Resultado]:

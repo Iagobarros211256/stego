@@ -2,6 +2,10 @@
 #
 # r | pergunta  -> o acervo NAO responde: o Stego deveria recusar
 # a | pergunta  -> o acervo responde: o Stego deveria responder
+# a | pergunta | caminho/do/arquivo.md
+#               -> idem, e diz qual arquivo responde: entra no
+#                  scripts/medir_busca.py (varios: separe com ';').
+#                  Caminho relativo casa pelo fim do caminho indexado.
 #
 # As duas primeiras sao as do primeiro teste com o llama3.1:8b, em que
 # ele escreveu a recusa com as palavras dele e o Stego nao percebeu.
