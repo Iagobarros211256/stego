@@ -2,7 +2,9 @@
 
 Base de conhecimento pessoal: indexa seus documentos locais e responde
 perguntas em linguagem natural, citando o trecho de origem. Roda
-inteiramente offline — nenhum dado sai da maquina.
+localmente: so le documentos desta maquina e o acervo nunca sai dela. A
+internet so sera usada para pesquisar algo quando voce pedir (ainda nao
+implementado; ver `SECURITY.md`).
 
 Construido para hardware modesto: uma AMD RX 580 de 8 GB via Vulkan,
 sem ROCm e sem CUDA.

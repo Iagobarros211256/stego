@@ -44,9 +44,21 @@ o arquivo do indice le tudo, restrito ou nao.
 
 ## Rede
 
-Nenhuma requisicao sai da maquina durante consulta ou indexacao. A
+O Stego so le documentos desta maquina, e o acervo nunca sai dela.
+
+Hoje nenhuma requisicao sai da maquina durante consulta ou indexacao. A
 pagina nao carrega fonte, script ou estilo externo. O unico trafego e'
 para o Ollama em `127.0.0.1:11434`.
+
+A unica saida para a internet prevista e' a pesquisa sob pedido (RF-07
+do `docs/PRD.md`, ainda nao implementada), com duas regras:
+
+- So acontece quando voce pede. Nunca e' disparada sozinha, nem quando o
+  acervo nao tem a resposta.
+- So leva o texto da pergunta, como voce escreveu. Nenhum trecho do
+  acervo e nenhuma consulta reescrita pelo modelo saem da maquina.
+
+Qualquer outra conexao para fora e' bug.
 
 Para verificar:
 
