@@ -149,3 +149,61 @@ def test_opcoes_de_geracao_vao_no_payload():
     assert capturado["options"]["num_ctx"] == 4096
     assert capturado["options"]["temperature"] == 0.1
     assert capturado["stream"] is True
+
+
+# --- keep_alive e num_predict ----------------------------------------------------
+
+from stego.ollama import keep_alive_payload
+
+
+@pytest.mark.parametrize(
+    ("valor", "esperado"),
+    [("30m", "30m"), (" 2h ", "2h"), ("-1", -1), ("0", 0), ("3600", 3600)],
+)
+def test_keep_alive_vira_o_que_o_ollama_aceita(valor, esperado):
+    # "-1" sem unidade nao e' duracao valida em Go: tem que ir como numero.
+    assert keep_alive_payload(valor) == esperado
+
+
+def _stream_fim(prompt_eval=10):
+    linhas = [
+        {"response": "oi", "done": False},
+        {"response": "", "done": True, "eval_count": 1, "eval_duration": 1,
+         "prompt_eval_count": prompt_eval, "load_duration": 0},
+    ]
+    return "\n".join(json.dumps(l) for l in linhas)
+
+
+def test_generate_e_embed_mandam_keep_alive(monkeypatch):
+    from stego import ollama
+
+    monkeypatch.setattr(ollama, "CONFIG", ollama.CONFIG.__class__(keep_alive="45m"))
+    corpos = {}
+
+    def handler(request):
+        corpos[request.url.path] = json.loads(request.content)
+        if request.url.path == "/api/embed":
+            return httpx.Response(200, json={"embeddings": [[0.1] * 768]})
+        return httpx.Response(200, text=_stream_fim())
+
+    with client_with(handler) as client:
+        client.embed(["a"])
+        list(client.generate_stream("p"))
+
+    assert corpos["/api/embed"]["keep_alive"] == "45m"
+    assert corpos["/api/generate"]["keep_alive"] == "45m"
+    assert "num_predict" not in corpos["/api/generate"]["options"]
+
+
+def test_num_predict_vai_nas_options():
+    corpos = []
+
+    def handler(request):
+        corpos.append(json.loads(request.content))
+        return httpx.Response(200, text=_stream_fim(prompt_eval=3210))
+
+    with client_with(handler) as client:
+        itens = list(client.generate_stream("p", num_ctx=16384, num_predict=1))
+
+    assert corpos[0]["options"] == {"temperature": 0.1, "num_ctx": 16384, "num_predict": 1}
+    assert itens[-1].prompt_eval_count == 3210

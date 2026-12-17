@@ -2,7 +2,9 @@
 
 Base de conhecimento pessoal: indexa seus documentos locais e responde
 perguntas em linguagem natural, citando o trecho de origem. Roda
-inteiramente offline — nenhum dado sai da maquina.
+localmente: so le documentos desta maquina e o acervo nunca sai dela. A
+internet so sera usada para pesquisar algo quando voce pedir (ainda nao
+implementado; ver `SECURITY.md`).
 
 Construido para hardware modesto: uma AMD RX 580 de 8 GB via Vulkan,
 sem ROCm e sem CUDA.
@@ -15,6 +17,9 @@ para numeros e nomes proprios). Os resultados sao fundidos por
 Reciprocal Rank Fusion e os finalistas reordenados com os vetores em
 precisao cheia. Os cinco melhores trechos vao para um modelo local, que
 responde apenas com base neles — e recusa quando nao encontra.
+
+Requisitos em [docs/PRD.md](docs/PRD.md); decisoes de projeto em
+[docs/adr/](docs/adr/).
 
 ## Seguranca
 
@@ -124,7 +129,7 @@ marcados como restritos e ficam fora das buscas por padrao.
 
 ## Configuracao
 
-Tudo por variavel de ambiente, com padroes em `src/rag/config.py`:
+Tudo por variavel de ambiente, com padroes em `src/stego/config.py`:
 
 | Variavel | Padrao |
 |---|---|
@@ -134,3 +139,20 @@ Tudo por variavel de ambiente, com padroes em `src/rag/config.py`:
 | `STEGO_EMBED_MODEL` | `nomic-embed-text` |
 | `STEGO_EMBED_DIMS` | `256` |
 | `STEGO_RESTRICTED_DIRS` | `financeiro,financas,documentos-pessoais,pessoal` |
+| `STEGO_CONTEXT_LENGTH` | `4096` |
+| `STEGO_KEEP_ALIVE` | `30m` |
+| `STEGO_RECUSA_MODO` | `marcador` |
+
+`STEGO_KEEP_ALIVE` diz quanto tempo o Ollama mantem os modelos
+carregados depois de cada pergunta. O padrao do Ollama e' 5 min, e com
+uso esporadico quase toda pergunta pegava o modelo frio. Aceita
+duracoes (`30m`, `2h`) ou segundos; `-1` mantem para sempre (ocupa a
+VRAM o tempo todo) e `0` descarrega na hora.
+
+Para saber se o prompt cabe em `STEGO_CONTEXT_LENGTH` (quando nao
+cabe, o Ollama corta o meio do prompt sem avisar, e o meio sao os
+trechos):
+
+```bash
+python scripts/medir_contexto.py              # ultimas 30 perguntas do query_log
+```
